@@ -1,19 +1,91 @@
+
 "use client";
 
 import Link from "next/link";
-import RoomImageManager from "@/components/RoomImageManager";
-import {
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
+import RoomImageManager from "@/components/RoomImageManager";
 import type { PagedResult, Room } from "@/lib/types";
+
+import "./admin-dashboard.css";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5180";
 
 const PAGE_SIZE = 6;
+
+type AdminSection =
+  | "dashboard"
+  | "rooms"
+  | "tenants"
+  | "contracts"
+  | "invoices"
+  | "appointments"
+  | "accounts"
+  | "support"
+  | "notifications";
+
+const adminMenu: {
+  id: AdminSection;
+  icon: string;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: "dashboard",
+    icon: "▦",
+    label: "Tổng quan",
+    description: "Thống kê hoạt động quản lý phòng trọ.",
+  },
+  {
+    id: "rooms",
+    icon: "⌂",
+    label: "Quản lý phòng",
+    description: "Quản lý thông tin, giá thuê và hình ảnh phòng.",
+  },
+  {
+    id: "tenants",
+    icon: "♙",
+    label: "Quản lý người thuê",
+    description: "Quản lý hồ sơ và thông tin người thuê.",
+  },
+  {
+    id: "contracts",
+    icon: "▤",
+    label: "Quản lý hợp đồng",
+    description: "Theo dõi hợp đồng thuê phòng.",
+  },
+  {
+    id: "invoices",
+    icon: "▧",
+    label: "Hóa đơn và thanh toán",
+    description: "Quản lý hóa đơn và lịch sử thanh toán.",
+  },
+  {
+    id: "appointments",
+    icon: "▣",
+    label: "Lịch xem phòng",
+    description: "Tiếp nhận và xử lý lịch hẹn xem phòng.",
+  },
+  {
+    id: "accounts",
+    icon: "♙",
+    label: "Quản lý tài khoản",
+    description: "Tạo tài khoản và quản lý quyền truy cập.",
+  },
+  {
+    id: "support",
+    icon: "⚙",
+    label: "Yêu cầu hỗ trợ",
+    description: "Xử lý yêu cầu sửa chữa và trả phòng.",
+  },
+  {
+    id: "notifications",
+    icon: "♧",
+    label: "Quản lý thông báo",
+    description: "Theo dõi và quản lý thông báo hệ thống.",
+  },
+];
 
 type Filters = {
   keyword: string;
@@ -92,9 +164,10 @@ async function getErrorMessage(response: Response) {
 }
 
 export default function AdminPage() {
-  const [rooms, setRooms] =
-    useState<PagedResult<Room> | null>(null);
+  const [activeSection, setActiveSection] =
+    useState<AdminSection>("rooms");
 
+  const [rooms, setRooms] = useState<PagedResult<Room> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -102,7 +175,6 @@ export default function AdminPage() {
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Phòng đang được mở chức năng quản lý ảnh.
   const [imageRoom, setImageRoom] = useState<Room | null>(null);
 
   const [filterInput, setFilterInput] = useState<Filters>({
@@ -197,7 +269,6 @@ export default function AdminPage() {
     return () => controller.abort();
   }, [page, filters, refreshKey]);
 
-  // Áp dụng tìm kiếm và bộ lọc.
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -215,7 +286,6 @@ export default function AdminPage() {
     setFilters({ ...filterInput });
   }
 
-  // Xóa bộ lọc.
   function resetFilters() {
     const initial: Filters = {
       keyword: "",
@@ -230,7 +300,6 @@ export default function AdminPage() {
     setError("");
   }
 
-  // Mở form thêm phòng.
   function openCreateModal() {
     setEditingId(null);
     setForm({ ...emptyForm });
@@ -238,7 +307,6 @@ export default function AdminPage() {
     setModalOpen(true);
   }
 
-  // Mở form chỉnh sửa phòng.
   function openEditModal(room: Room) {
     setEditingId(room.id);
 
@@ -261,7 +329,6 @@ export default function AdminPage() {
     setModalOpen(true);
   }
 
-  // Thêm hoặc cập nhật phòng.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -319,7 +386,6 @@ export default function AdminPage() {
     }
   }
 
-  // Xóa phòng.
   async function handleDelete(room: Room) {
     const confirmed = window.confirm(
       `Bạn có chắc chắn muốn xóa phòng ${room.roomCode} - ${room.roomName}?`
@@ -365,310 +431,393 @@ export default function AdminPage() {
   }
 
   const totalRooms = rooms?.totalItems ?? 0;
+  const selectedMenu = adminMenu.find(
+    (item) => item.id === activeSection
+  );
 
   return (
     <main className="admin-page">
-      <header className="admin-header">
-        <div className="admin-header-inner">
-          <Link className="brand" href="/">
+      <div className="admin-layout">
+        {/* SIDEBAR */}
+        <aside className="admin-sidebar">
+          <Link className="admin-sidebar-brand" href="/">
             NhaTro<span>.</span>
           </Link>
 
-          <nav className="admin-header-nav">
-            <Link href="/">Trang người dùng</Link>
-            <Link href="/tenant">Người thuê</Link>
+          <div className="admin-sidebar-label">MENU QUẢN TRỊ</div>
+
+          <nav className="admin-sidebar-nav">
+            {adminMenu.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`admin-menu-item ${
+                  activeSection === item.id ? "active" : ""
+                }`}
+                onClick={() => {
+                  setActiveSection(item.id);
+                  setMessage("");
+                  setError("");
+                }}
+              >
+                <span className="admin-menu-icon">{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            ))}
           </nav>
 
-          <span className="admin-account">
-            <span className="admin-avatar">A</span>
-            Quản trị viên
-          </span>
-        </div>
-      </header>
-
-      <div className="admin-container">
-        <div className="admin-heading">
-          <div>
-            <p className="eyebrow">KHU VỰC QUẢN TRỊ</p>
-            <h1>Quản lý phòng trọ</h1>
-            <p className="muted">
-              Theo dõi, thêm mới và cập nhật thông tin phòng trọ.
-            </p>
-          </div>
-
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={openCreateModal}
-          >
-            + Thêm phòng mới
-          </button>
-        </div>
-
-        <div className="admin-stat-grid">
-          <div className="admin-stat-card">
-            <span>Tổng số phòng phù hợp</span>
-            <strong>{totalRooms}</strong>
-            <small>Theo điều kiện tìm kiếm hiện tại</small>
-          </div>
-
-          <div className="admin-stat-card">
-            <span>Trang hiện tại</span>
-            <strong>{rooms?.page ?? 1}</strong>
-            <small>
-              Tổng cộng {rooms?.totalPages ?? 0} trang
-            </small>
-          </div>
-
-          <div className="admin-stat-card">
-            <span>Số phòng mỗi trang</span>
-            <strong>{rooms?.pageSize ?? PAGE_SIZE}</strong>
-            <small>Phân trang từ Backend</small>
-          </div>
-        </div>
-
-        <section className="admin-panel">
-          <div className="admin-panel-heading">
+          <div className="admin-sidebar-footer">
+            <div className="admin-avatar">A</div>
             <div>
-              <h2>Danh sách phòng trọ</h2>
-              <p>Quản lý thông tin các phòng trong hệ thống.</p>
+              <strong>Quản trị viên</strong>
+              <small>Administrator</small>
             </div>
-
-            <span className="result-count">
-              {totalRooms} kết quả
-            </span>
           </div>
+        </aside>
 
-          <form className="admin-filter-form" onSubmit={handleSearch}>
-            <label>
-              <span>Tìm kiếm</span>
-              <input
-                value={filterInput.keyword}
-                onChange={(event) =>
-                  setFilterInput({
-                    ...filterInput,
-                    keyword: event.target.value,
-                  })
-                }
-                placeholder="Mã phòng, tên phòng, địa chỉ..."
-              />
-            </label>
-
-            <label>
-              <span>Trạng thái</span>
-              <select
-                value={filterInput.status}
-                onChange={(event) =>
-                  setFilterInput({
-                    ...filterInput,
-                    status: event.target.value,
-                  })
-                }
-              >
-                <option value="ALL">Tất cả</option>
-                <option value="AVAILABLE">Còn trống</option>
-                <option value="RENTED">Đã cho thuê</option>
-                <option value="MAINTENANCE">Đang bảo trì</option>
-              </select>
-            </label>
-
-            <label>
-              <span>Giá từ (VNĐ)</span>
-              <input
-                type="number"
-                min="0"
-                value={filterInput.minPrice}
-                onChange={(event) =>
-                  setFilterInput({
-                    ...filterInput,
-                    minPrice: event.target.value,
-                  })
-                }
-                placeholder="1.000.000"
-              />
-            </label>
-
-            <label>
-              <span>Đến (VNĐ)</span>
-              <input
-                type="number"
-                min="0"
-                value={filterInput.maxPrice}
-                onChange={(event) =>
-                  setFilterInput({
-                    ...filterInput,
-                    maxPrice: event.target.value,
-                  })
-                }
-                placeholder="5.000.000"
-              />
-            </label>
-
-            <div className="admin-filter-actions">
-              <button className="button button-primary" type="submit">
-                Tìm kiếm
-              </button>
-
-              <button
-                className="button button-secondary"
-                type="button"
-                onClick={resetFilters}
-              >
-                Xóa lọc
-              </button>
+        {/* KHU VỰC NỘI DUNG */}
+        <div className="admin-workspace">
+          <header className="admin-topbar">
+            <div>
+              <span className="admin-topbar-label">
+                HỆ THỐNG QUẢN LÝ
+              </span>
+              <strong>{selectedMenu?.label}</strong>
             </div>
-          </form>
 
-          {message && (
-            <div className="admin-alert admin-alert-success">
-              {message}
-            </div>
-          )}
+            <Link href="/" className="admin-back-home">
+              ← Trang người dùng
+            </Link>
+          </header>
 
-          {error && (
-            <div className="admin-alert admin-alert-error">
-              {error}
-            </div>
-          )}
+          {/* QUẢN LÝ PHÒNG */}
+          {activeSection === "rooms" && (
+            <div className="admin-container">
+              <div className="admin-heading">
+                <div>
+                  <p className="eyebrow">KHU VỰC QUẢN TRỊ</p>
+                  <h1>Quản lý phòng trọ</h1>
+                  <p className="muted">
+                    Theo dõi, thêm mới và cập nhật thông tin phòng trọ.
+                  </p>
+                </div>
 
-          {loading ? (
-            <div className="state-message">
-              Đang tải danh sách phòng...
-            </div>
-          ) : rooms && rooms.items.length > 0 ? (
-            <>
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Mã phòng</th>
-                      <th>Thông tin phòng</th>
-                      <th>Diện tích</th>
-                      <th>Giá thuê</th>
-                      <th>Trạng thái</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {rooms.items.map((room) => (
-                      <tr key={room.id}>
-                        <td>
-                          <strong>{room.roomCode}</strong>
-                        </td>
-
-                        <td>
-                          <div className="admin-room-name">
-                            {room.roomName}
-                          </div>
-                          <small className="admin-room-address">
-                            {[
-                              room.addressLine,
-                              room.ward,
-                              room.district,
-                              room.city,
-                            ]
-                              .filter(Boolean)
-                              .join(", ")}
-                          </small>
-                        </td>
-
-                        <td>{room.area} m²</td>
-
-                        <td>
-                          <strong className="admin-room-price">
-                            {formatCurrency(room.monthlyPrice)}
-                          </strong>
-                        </td>
-
-                        <td>
-                          <span
-                            className={`status-pill status-${room.status.toLowerCase()}`}
-                          >
-                            {getStatusLabel(room.status)}
-                          </span>
-                        </td>
-
-                        <td>
-                          <div className="admin-row-actions">
-                            <button
-                              type="button"
-                              className="admin-action-edit"
-                              onClick={() => setImageRoom(room)}
-                            >
-                              Quản lý ảnh
-                            </button>
-
-                            <button
-                              type="button"
-                              className="admin-action-edit"
-                              onClick={() => openEditModal(room)}
-                            >
-                              Sửa
-                            </button>
-
-                            <button
-                              type="button"
-                              className="admin-action-delete"
-                              disabled={deletingId === room.id}
-                              onClick={() => void handleDelete(room)}
-                            >
-                              {deletingId === room.id
-                                ? "Đang xóa..."
-                                : "Xóa"}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <button
+                  className="button button-primary"
+                  type="button"
+                  onClick={openCreateModal}
+                >
+                  + Thêm phòng mới
+                </button>
               </div>
 
-              <div className="admin-pagination">
-                <span>
-                  Trang {rooms.page} / {Math.max(rooms.totalPages, 1)}
-                  {" · "}
-                  Tổng {rooms.totalItems} phòng
-                </span>
+              <div className="admin-stat-grid">
+                <div className="admin-stat-card">
+                  <span>Tổng số phòng phù hợp</span>
+                  <strong>{totalRooms}</strong>
+                  <small>Theo điều kiện tìm kiếm hiện tại</small>
+                </div>
 
-                <div className="pagination-actions">
-                  <button
-                    className="button button-secondary"
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() =>
-                      setPage((current) => Math.max(1, current - 1))
-                    }
-                  >
-                    Trước
-                  </button>
+                <div className="admin-stat-card">
+                  <span>Trang hiện tại</span>
+                  <strong>{rooms?.page ?? 1}</strong>
+                  <small>
+                    Tổng cộng {rooms?.totalPages ?? 0} trang
+                  </small>
+                </div>
 
-                  <button
-                    className="button button-secondary"
-                    type="button"
-                    disabled={page >= rooms.totalPages}
-                    onClick={() => setPage((current) => current + 1)}
-                  >
-                    Tiếp
-                  </button>
+                <div className="admin-stat-card">
+                  <span>Số phòng mỗi trang</span>
+                  <strong>{rooms?.pageSize ?? PAGE_SIZE}</strong>
+                  <small>Phân trang từ Backend</small>
                 </div>
               </div>
-            </>
-          ) : (
-            <div className="state-message">
-              Không tìm thấy phòng phù hợp.
+
+              <section className="admin-panel">
+                <div className="admin-panel-heading">
+                  <div>
+                    <h2>Danh sách phòng trọ</h2>
+                    <p>Quản lý thông tin các phòng trong hệ thống.</p>
+                  </div>
+
+                  <span className="result-count">
+                    {totalRooms} kết quả
+                  </span>
+                </div>
+
+                <form
+                  className="admin-filter-form"
+                  onSubmit={handleSearch}
+                >
+                  <label>
+                    <span>Tìm kiếm</span>
+                    <input
+                      value={filterInput.keyword}
+                      onChange={(event) =>
+                        setFilterInput({
+                          ...filterInput,
+                          keyword: event.target.value,
+                        })
+                      }
+                      placeholder="Mã phòng, tên phòng, địa chỉ..."
+                    />
+                  </label>
+
+                  <label>
+                    <span>Trạng thái</span>
+                    <select
+                      value={filterInput.status}
+                      onChange={(event) =>
+                        setFilterInput({
+                          ...filterInput,
+                          status: event.target.value,
+                        })
+                      }
+                    >
+                      <option value="ALL">Tất cả</option>
+                      <option value="AVAILABLE">Còn trống</option>
+                      <option value="RENTED">Đã cho thuê</option>
+                      <option value="MAINTENANCE">Đang bảo trì</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    <span>Giá từ (VNĐ)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={filterInput.minPrice}
+                      onChange={(event) =>
+                        setFilterInput({
+                          ...filterInput,
+                          minPrice: event.target.value,
+                        })
+                      }
+                      placeholder="1.000.000"
+                    />
+                  </label>
+
+                  <label>
+                    <span>Đến (VNĐ)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={filterInput.maxPrice}
+                      onChange={(event) =>
+                        setFilterInput({
+                          ...filterInput,
+                          maxPrice: event.target.value,
+                        })
+                      }
+                      placeholder="5.000.000"
+                    />
+                  </label>
+
+                  <div className="admin-filter-actions">
+                    <button
+                      className="button button-primary"
+                      type="submit"
+                    >
+                      Tìm kiếm
+                    </button>
+
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      onClick={resetFilters}
+                    >
+                      Xóa lọc
+                    </button>
+                  </div>
+                </form>
+
+                {message && (
+                  <div className="admin-alert admin-alert-success">
+                    {message}
+                  </div>
+                )}
+
+                {error && (
+                  <div className="admin-alert admin-alert-error">
+                    {error}
+                  </div>
+                )}
+
+                {loading ? (
+                  <div className="state-message">
+                    Đang tải danh sách phòng...
+                  </div>
+                ) : rooms && rooms.items.length > 0 ? (
+                  <>
+                    <div className="admin-table-wrap">
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Mã phòng</th>
+                            <th>Thông tin phòng</th>
+                            <th>Diện tích</th>
+                            <th>Giá thuê</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {rooms.items.map((room) => (
+                            <tr key={room.id}>
+                              <td>
+                                <strong>{room.roomCode}</strong>
+                              </td>
+
+                              <td>
+                                <div className="admin-room-name">
+                                  {room.roomName}
+                                </div>
+                                <small className="admin-room-address">
+                                  {[
+                                    room.addressLine,
+                                    room.ward,
+                                    room.district,
+                                    room.city,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(", ")}
+                                </small>
+                              </td>
+
+                              <td>{room.area} m²</td>
+
+                              <td>
+                                <strong className="admin-room-price">
+                                  {formatCurrency(room.monthlyPrice)}
+                                </strong>
+                              </td>
+
+                              <td>
+                                <span
+                                  className={`status-pill status-${room.status.toLowerCase()}`}
+                                >
+                                  {getStatusLabel(room.status)}
+                                </span>
+                              </td>
+
+                              <td>
+                                <div className="admin-row-actions">
+                                  <button
+                                    type="button"
+                                    className="admin-action-edit"
+                                    onClick={() => setImageRoom(room)}
+                                  >
+                                    Quản lý ảnh
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="admin-action-edit"
+                                    onClick={() => openEditModal(room)}
+                                  >
+                                    Sửa
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="admin-action-delete"
+                                    disabled={deletingId === room.id}
+                                    onClick={() => void handleDelete(room)}
+                                  >
+                                    {deletingId === room.id
+                                      ? "Đang xóa..."
+                                      : "Xóa"}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="admin-pagination">
+                      <span>
+                        Trang {rooms.page} /{" "}
+                        {Math.max(rooms.totalPages, 1)}
+                        {" · "}
+                        Tổng {rooms.totalItems} phòng
+                      </span>
+
+                      <div className="pagination-actions">
+                        <button
+                          className="button button-secondary"
+                          type="button"
+                          disabled={page <= 1}
+                          onClick={() =>
+                            setPage((current) => Math.max(1, current - 1))
+                          }
+                        >
+                          Trước
+                        </button>
+
+                        <button
+                          className="button button-secondary"
+                          type="button"
+                          disabled={page >= rooms.totalPages}
+                          onClick={() =>
+                            setPage((current) => current + 1)
+                          }
+                        >
+                          Tiếp
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="state-message">
+                    Không tìm thấy phòng phù hợp.
+                  </div>
+                )}
+              </section>
+
+              <p className="admin-development-note">
+                Chức năng xác thực đăng nhập và phân quyền sẽ được bổ sung
+                trong module quản lý tài khoản.
+              </p>
             </div>
           )}
-        </section>
 
-        <p className="admin-development-note">
-          Lưu ý: Khu vực Admin đang trong giai đoạn phát triển.
-          Chức năng xác thực đăng nhập và phân quyền sẽ được bổ sung
-          ở module tài khoản.
-        </p>
+          {/* CÁC MODULE CHƯA TRIỂN KHAI */}
+          {activeSection !== "rooms" && (
+            <div className="admin-container">
+              <section className="admin-coming-soon">
+                <div className="admin-coming-soon-icon">
+                  {selectedMenu?.icon}
+                </div>
+
+                <p className="eyebrow">KHU VỰC QUẢN TRỊ</p>
+
+                <h1>{selectedMenu?.label}</h1>
+
+                <p className="muted">
+                  {selectedMenu?.description}
+                </p>
+
+                <div className="admin-coming-soon-status">
+                  Chức năng đang trong giai đoạn phát triển
+                </div>
+
+                <button
+                  type="button"
+                  className="button button-primary"
+                  onClick={() => setActiveSection("rooms")}
+                >
+                  Quay lại quản lý phòng
+                </button>
+              </section>
+            </div>
+          )}
+        </div>
       </div>
 
+      {/* MODAL THÊM / CHỈNH SỬA PHÒNG */}
       {modalOpen && (
         <div
           className="admin-modal-backdrop"
@@ -887,7 +1036,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Cửa sổ quản lý hình ảnh của phòng */}
+      {/* MODAL QUẢN LÝ HÌNH ẢNH */}
       {imageRoom && (
         <RoomImageManager
           room={imageRoom}
