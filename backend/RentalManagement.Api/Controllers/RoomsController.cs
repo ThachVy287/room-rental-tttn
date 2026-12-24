@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RentalManagement.Api.Data;
@@ -101,7 +100,11 @@ public sealed class RoomsController(AppDbContext dbContext) : ControllerBase
                 room.District,
                 room.City,
                 room.Status,
-                room.IsFeatured))
+                room.IsFeatured,
+                room.Images
+                    .Where(image => image.IsCover)
+                    .Select(image => image.ImageUrl)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedResult<RoomListItemDto>(
@@ -131,7 +134,18 @@ public sealed class RoomsController(AppDbContext dbContext) : ControllerBase
             });
         }
 
-        return Ok(ToDto(room));
+        var dto = ToDto(room);
+
+        dto = dto with
+        {
+            CoverImageUrl = await dbContext.RoomImages
+                .AsNoTracking()
+                .Where(image => image.RoomId == id && image.IsCover)
+                .Select(image => image.ImageUrl)
+                .FirstOrDefaultAsync(cancellationToken)
+        };
+
+        return Ok(dto);
     }
 
     // POST: api/rooms
@@ -250,7 +264,18 @@ public sealed class RoomsController(AppDbContext dbContext) : ControllerBase
             });
         }
 
-        return Ok(ToDto(room));
+        var dto = ToDto(room);
+
+        dto = dto with
+        {
+            CoverImageUrl = await dbContext.RoomImages
+                .AsNoTracking()
+                .Where(image => image.RoomId == id && image.IsCover)
+                .Select(image => image.ImageUrl)
+                .FirstOrDefaultAsync(cancellationToken)
+        };
+
+        return Ok(dto);
     }
 
     // DELETE: api/rooms/1
@@ -307,6 +332,8 @@ public sealed class RoomsController(AppDbContext dbContext) : ControllerBase
             room.District,
             room.City,
             room.Status,
-            room.IsFeatured);
+            room.IsFeatured,
+            room.Images
+                .FirstOrDefault(image => image.IsCover)?.ImageUrl);
     }
 }

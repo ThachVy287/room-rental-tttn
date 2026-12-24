@@ -1,3 +1,4 @@
+
 namespace RentalManagement.Api.DTOs;
 
 public sealed record RoomListItemDto(
@@ -13,4 +14,5 @@ public sealed record RoomListItemDto(
     string? District,
     string City,
     string Status,
-    bool IsFeatured);
+    bool IsFeatured,
+    string? CoverImageUrl);

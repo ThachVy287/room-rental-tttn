@@ -1,3 +1,4 @@
+
 namespace RentalManagement.Api.Entities;
 
 public sealed class Room
@@ -17,4 +18,7 @@ public sealed class Room
     public bool IsFeatured { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+
+    // Danh sách hình ảnh của phòng
+    public ICollection<RoomImage> Images { get; set; } = new List<RoomImage>();
 }

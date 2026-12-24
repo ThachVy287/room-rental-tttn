@@ -27,3 +27,6 @@ frontend/.env.local
 Thumbs.db
 .vscode/
 .idea/
+
+# User-uploaded room images
+backend/RentalManagement.Api/wwwroot/uploads/

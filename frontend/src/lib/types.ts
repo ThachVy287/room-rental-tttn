@@ -1,3 +1,4 @@
+
 export type Room = {
   id: number;
   roomCode: string;
@@ -12,6 +13,7 @@ export type Room = {
   city: string;
   status: "AVAILABLE" | "RENTED" | "MAINTENANCE";
   isFeatured: boolean;
+  coverImageUrl: string | null;
 };
 
 export type PagedResult<T> = {

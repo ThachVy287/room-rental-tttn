@@ -1,7 +1,7 @@
-
 "use client";
 
 import Link from "next/link";
+import RoomImageManager from "@/components/RoomImageManager";
 import {
   useEffect,
   useState,
@@ -101,6 +101,9 @@ export default function AdminPage() {
 
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Phòng đang được mở chức năng quản lý ảnh.
+  const [imageRoom, setImageRoom] = useState<Room | null>(null);
 
   const [filterInput, setFilterInput] = useState<Filters>({
     keyword: "",
@@ -591,6 +594,14 @@ export default function AdminPage() {
                             <button
                               type="button"
                               className="admin-action-edit"
+                              onClick={() => setImageRoom(room)}
+                            >
+                              Quản lý ảnh
+                            </button>
+
+                            <button
+                              type="button"
+                              className="admin-action-edit"
                               onClick={() => openEditModal(room)}
                             >
                               Sửa
@@ -874,6 +885,15 @@ export default function AdminPage() {
             </form>
           </section>
         </div>
+      )}
+
+      {/* Cửa sổ quản lý hình ảnh của phòng */}
+      {imageRoom && (
+        <RoomImageManager
+          room={imageRoom}
+          onClose={() => setImageRoom(null)}
+          onChanged={() => setRefreshKey((current) => current + 1)}
+        />
       )}
     </main>
   );
